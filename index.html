@@ -8,6 +8,31 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+
+  <style>
+    /* CSS UNTUK COPYRIGHT */
+    .copyright-text {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      z-index: 100;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      pointer-events: none;
+    }
+    @media (max-width: 720px) {
+      .copyright-text { bottom: 16px; left: 16px; font-size: 11px; padding: 6px 12px; }
+    }
+  </style>
 </head>
 <body>
 
@@ -122,6 +147,13 @@
       <button class="btn-selesai" id="btnSelesai">Selesai</button>
     </div>
   </aside>
+
+  <!-- ====================================== -->
+  <!-- COPYRIGHT (POJOK KIRI BAWAH)           -->
+  <!-- ====================================== -->
+  <div class="copyright-text">
+    &copy; 2026 Dimas Herdiansyah. All rights reserved.
+  </div>
 
   <script>
     // ====== KONFIGURASI ======
