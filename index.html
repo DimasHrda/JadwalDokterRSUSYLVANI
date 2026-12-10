@@ -32,6 +32,8 @@
     @media (max-width: 720px) {
       .copyright-text { bottom: 16px; left: 16px; font-size: 11px; padding: 6px 12px; }
     }
+
+    
   </style>
 </head>
 <body>
@@ -139,6 +141,22 @@
       <div class="panel-hint">
         💡 Perubahan disimpan otomatis di browser ini. Toggle <b>OFF</b> = dokter tutup/cuti, jam praktiknya diganti badge <b>TUTUP / CUTI</b>.
       </div>
+
+      <!-- ===== SEARCH DI PANEL SETTING ===== -->
+      <div class="panel-search">
+        <div class="search-wrapper" style="margin-bottom:0;">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="searchSetting"
+            class="search-input"
+            placeholder="Cari nama dokter, poli, atau hari..."
+            autocomplete="off"
+          />
+          <button class="search-clear" id="clearSearchSetting" aria-label="Hapus pencarian">×</button>
+        </div>
+      </div>
+
       <div id="daftarSetting"></div>
     </div>
 
@@ -148,9 +166,7 @@
     </div>
   </aside>
 
-  <!-- ====================================== -->
-  <!-- COPYRIGHT (POJOK KIRI BAWAH)           -->
-  <!-- ====================================== -->
+  <!-- COPYRIGHT -->
   <div class="copyright-text">
     &copy; 2026 DHVORA Studio. All rights reserved.
   </div>
@@ -191,12 +207,39 @@
     let totalHalaman = 1;
     let rotateTimer = null;
 
+    // ===== STATE PENCARIAN PANEL SETTING =====
+    let kataKunciSetting = '';
+
     // Set berisi ID dokter yang sedang libur/cuti.
     let daftarLibur = new Set();
 
     // ====== ID UNIK PER BARIS JADWAL ======
     function buatId(d) {
       return `${d.nama}||${d.jam}||${d.poli}`;
+    }
+
+    // ====== HELPER: COCOKKAN KATA KUNCI ======
+    function cocokKataKunci(d, keyword) {
+      if (!keyword) return true;
+      const kw = keyword.toLowerCase().trim();
+      if (!kw) return true;
+
+      const nama = (d.nama || '').toLowerCase();
+      const spesialis = (d.spesialis || '').toLowerCase();
+      const poli = (d.poli || '').toLowerCase();
+      const jam = (d.jam || '').toLowerCase();
+      const hariTeks = (d.hari || [])
+        .map(h => LABEL_HARI[h.toLowerCase()] || h)
+        .join(' ')
+        .toLowerCase();
+
+      return (
+        nama.includes(kw) ||
+        spesialis.includes(kw) ||
+        poli.includes(kw) ||
+        jam.includes(kw) ||
+        hariTeks.includes(kw)
+      );
     }
 
     // ====== LOAD / SAVE LIBUR ======
@@ -217,7 +260,7 @@
       }
     }
 
-    // ====== FILTER DATA (tetap tampil walau libur) ======
+    // ====== FILTER DATA (hanya berdasarkan hari) ======
     function dataTerfilter() {
       if (hariAktif === 'semua') return semuaData;
       return semuaData.filter(d =>
@@ -241,7 +284,6 @@
       const id = buatId(d);
       const isLibur = daftarLibur.has(id);
 
-      // Kolom jam: kalau libur, tampilkan badge TUTUP/CUTI
       const kolomJam = isLibur
         ? `<span class="jam jam-libur">TUTUP / CUTI</span>`
         : `<span class="jam">${d.jam}</span>`;
@@ -403,7 +445,7 @@
       startAutoRotate();
     }
 
-    // ====== PANEL PENGATURAN ======
+    // ====== RENDER PANEL SETTING (DENGAN SEARCH) ======
     function renderPanelSetting() {
       const wadah = document.getElementById('daftarSetting');
       if (semuaData.length === 0) {
@@ -411,8 +453,24 @@
         return;
       }
 
+      // filter berdasarkan pencarian setting
+      const dataTampil = semuaData.filter(d => cocokKataKunci(d, kataKunciSetting));
+
+      // update tombol clear
+      const clearBtn = document.getElementById('clearSearchSetting');
+      if (clearBtn) clearBtn.classList.toggle('show', !!kataKunciSetting);
+
+      if (dataTampil.length === 0) {
+        wadah.innerHTML = `
+          <div class="search-empty">
+            <span class="emoji">🔍</span>
+            Tidak ada dokter yang cocok dengan "<b>${escapeHTML(kataKunciSetting)}</b>".
+          </div>`;
+        return;
+      }
+
       const poliMap = {};
-      semuaData.forEach(d => {
+      dataTampil.forEach(d => {
         if (!poliMap[d.poli]) poliMap[d.poli] = [];
         poliMap[d.poli].push(d);
       });
@@ -469,6 +527,15 @@
       });
     }
 
+    // ====== HELPER ESCAPE HTML ======
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     function bukaPanel() {
       document.getElementById('panelOverlay').classList.add('open');
       document.getElementById('panelSetting').classList.add('open');
@@ -499,6 +566,22 @@
       halamanAktif = 1;
       renderHalaman();
       resetAutoRotate();
+    });
+
+    // ====== EVENT SEARCH SETTING ======
+    const searchSettingEl = document.getElementById('searchSetting');
+    const clearSearchSettingEl = document.getElementById('clearSearchSetting');
+
+    searchSettingEl.addEventListener('input', (e) => {
+      kataKunciSetting = e.target.value;
+      renderPanelSetting();
+    });
+
+    clearSearchSettingEl.addEventListener('click', () => {
+      searchSettingEl.value = '';
+      kataKunciSetting = '';
+      renderPanelSetting();
+      searchSettingEl.focus();
     });
 
     // ====== LOAD DATA ======
