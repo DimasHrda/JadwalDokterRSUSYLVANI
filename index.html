@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jadwal Dokter - RSU Sylvani</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="asset/css/style.css" />
+
+  <style>
+    /* CSS UNTUK COPYRIGHT */
+    .copyright-text {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      z-index: 100;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      pointer-events: none;
+    }
+
+    /* ===== JAM & TANGGAL ELEGAN (POJOK KANAN ATAS) ===== */
+    .jam-realtime {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 100;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #475569;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.2px;
+    }
+    .jam-realtime .sep {
+      color: #cbd5e1;
+      font-weight: 400;
+    }
+    .jam-realtime .jam-angka {
+      color: #0b6fa4;
+      font-weight: 700;
+    }
+    .jam-realtime .tgl {
+      color: #64748b;
+    }
+
+    @media (max-width: 720px) {
+      .copyright-text { bottom: 16px; left: 16px; font-size: 11px; padding: 6px 12px; }
+      .jam-realtime { top: 14px; right: 14px; font-size: 11px; padding: 6px 12px; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-ornament bg-ornament-1"></div>
+  <div class="bg-ornament bg-ornament-2"></div>
+
+  <!-- ===== JAM & TANGGAL REALTIME ===== -->
+  <div class="jam-realtime" id="jamRealtime" aria-live="polite">
+    <span class="tgl" id="tglNow">-</span>
+    <span class="sep">|</span>
+    <span class="jam-angka" id="jamNow">--:-- WIB</span>
+  </div>
+
+  <main class="container">
+
+    <!-- Header -->
+    <header class="page-header">
+      <div class="badge-top">
+        <span class="dot"></span> RSU Sylvani
+      </div>
+      <h1 class="judul-halaman">Jadwal Praktik Dokter</h1>
+      <p class="subjudul">Temukan jadwal dokter spesialis dengan mudah.</p>
+    </header>
+
+    <!-- Filter hari -->
+    <nav class="filter-hari" id="filterHari" aria-label="Filter hari">
+      <button class="chip active" data-hari="semua">Semua</button>
+      <button class="chip" data-hari="senin">Senin</button>
+      <button class="chip" data-hari="selasa">Selasa</button>
+      <button class="chip" data-hari="rabu">Rabu</button>
+      <button class="chip" data-hari="kamis">Kamis</button>
+      <button class="chip" data-hari="jumat">Jumat</button>
+      <button class="chip" data-hari="sabtu">Sabtu</button>
+      <button class="chip" data-hari="minggu">Minggu</button>
+    </nav>
+
+    <!-- Info jumlah -->
+    <div class="info-jumlah" id="infoJumlah"></div>
+
+    <!-- Dua tabel berdampingan -->
+    <div class="tabel-grid">
+      <div class="table-wrapper">
+        <table class="jadwal-table">
+          <thead>
+            <tr>
+              <th class="col-foto">Foto</th>
+              <th>Dokter Spesialis</th>
+              <th>Poli</th>
+              <th class="col-jam">Jam</th>
+            </tr>
+          </thead>
+          <tbody id="tabelKiri">
+            <tr>
+              <td colspan="4" class="loading">
+                <div class="spinner"></div>
+                <p>Memuat...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="jadwal-table">
+          <thead>
+            <tr>
+              <th class="col-foto">Foto</th>
+              <th>Dokter Spesialis</th>
+              <th>Poli</th>
+              <th class="col-jam">Jam</th>
+            </tr>
+          </thead>
+          <tbody id="tabelKanan">
+            <tr>
+              <td colspan="4" class="loading">
+                <div class="spinner"></div>
+                <p>Memuat...</p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination" id="pagination"></div>
+
+    <p class="note">Jadwal dapat berubah sewaktu-waktu. Hubungi rumah sakit untuk konfirmasi.</p>
+
+  </main>
+
+  <!-- ====== TOMBOL PENGATURAN ====== -->
+  <button class="btn-setting" id="btnSetting" title="Atur libur / cuti dokter">
+    <span class="ikon">⚙️</span> Pengaturan
+  </button>
+
+  <!-- ====== OVERLAY ====== -->
+  <div class="panel-overlay" id="panelOverlay"></div>
+
+  <!-- ====== PANEL PENGATURAN ====== -->
+  <aside class="panel-setting" id="panelSetting" aria-hidden="true">
+    <div class="panel-header">
+      <div>
+        <h2>Pengaturan Libur / Cuti</h2>
+        <p>Matikan toggle untuk menandai dokter tutup/cuti</p>
+      </div>
+      <button class="btn-close" id="btnClosePanel" aria-label="Tutup">×</button>
+    </div>
+
+    <div class="panel-body">
+      <div class="panel-hint">
+        💡 Perubahan disimpan otomatis di browser ini. Toggle <b>OFF</b> = dokter tutup/cuti, jam praktiknya diganti badge <b>TUTUP / CUTI</b>.
+      </div>
+
+      <!-- ===== SEARCH DI PANEL SETTING ===== -->
+      <div class="panel-search">
+        <div class="search-wrapper" style="margin-bottom:0;">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            id="searchSetting"
+            class="search-input"
+            placeholder="Cari nama dokter, poli, atau hari..."
+            autocomplete="off"
+          />
+          <button class="search-clear" id="clearSearchSetting" aria-label="Hapus pencarian">×</button>
+        </div>
+      </div>
+
+      <div id="daftarSetting"></div>
+    </div>
+
+    <div class="panel-footer">
+      <button class="btn-reset" id="btnResetLibur">Reset Semua</button>
+      <button class="btn-selesai" id="btnSelesai">Selesai</button>
+    </div>
+  </aside>
+
+  <!-- COPYRIGHT -->
+  <div class="copyright-text">
+    &copy; 2026 DHVORA Studio. All rights reserved.
+  </div>
+
+  <script>
+    // ====== KONFIGURASI ======
+    const FILE_JADWAL = 'jadwal.json';
+
+    const PER_HALAMAN = 10;
+    const AUTO_ROTATE_MS = 10000;
+    const STORAGE_KEY = 'rsu_sylvani_libur_v1';
+
+    const LABEL_HARI = {
+      senin: 'Senin', selasa: 'Selasa', rabu: 'Rabu',
+      kamis: 'Kamis', jumat: 'Jumat', sabtu: 'Sabtu', minggu: 'Minggu'
+    };
+
+    const WARNA_POLI = {
+      'Poli Obgyn':          'badge-pink',
+      'Poli Anak':           'badge-blue',
+      'Poli Penyakit Dalam': 'badge-purple',
+      'Poli Mata':           'badge-sky',
+      'Poli Bedah':          'badge-red',
+      'Poli THT':            'badge-indigo',
+      'Poli Jantung':        'badge-rose',
+      'Poli Kulit':          'badge-amber',
+      'Poli Saraf':          'badge-lime',
+      'Poli Paru':           'badge-cyan',
+      'Poli Jiwa':           'badge-fuchsia',
+      'Poli Ortopedi':       'badge-emerald',
+      'R. Medik':            'badge-slate',
+      'Poli Gigi':           'badge-teal'
+    };
+
+    let semuaData = [];
+    let hariAktif = 'semua';
+    let halamanAktif = 1;
+    let totalHalaman = 1;
+    let rotateTimer = null;
+
+    // ===== STATE PENCARIAN PANEL SETTING =====
+    let kataKunciSetting = '';
+
+    // Set berisi ID dokter yang sedang libur/cuti.
+    let daftarLibur = new Set();
+
+    // ====== JAM & TANGGAL REALTIME ======
+    function updateJamRealtime() {
+      const now = new Date();
+      const tglEl = document.getElementById('tglNow');
+      const jamEl = document.getElementById('jamNow');
+      if (!tglEl || !jamEl) return;
+
+      // Format tanggal: "Sen, 19 Des"
+      tglEl.textContent = now.toLocaleDateString('id-ID', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short'
+      });
+
+      // Format jam: "14:05 WIB"
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      jamEl.textContent = `${hh}:${mm} WIB`;
+    }
+
+    updateJamRealtime();
+    setInterval(updateJamRealtime, 1000);
+
+    // ====== ID UNIK PER BARIS JADWAL ======
+    function buatId(d) {
+      return `${d.nama}||${d.jam}||${d.poli}`;
+    }
+
+    // ====== HELPER: COCOKKAN KATA KUNCI ======
+    function cocokKataKunci(d, keyword) {
+      if (!keyword) return true;
+      const kw = keyword.toLowerCase().trim();
+      if (!kw) return true;
+
+      const nama = (d.nama || '').toLowerCase();
+      const spesialis = (d.spesialis || '').toLowerCase();
+      const poli = (d.poli || '').toLowerCase();
+      const jam = (d.jam || '').toLowerCase();
+      const hariTeks = (d.hari || [])
+        .map(h => LABEL_HARI[h.toLowerCase()] || h)
+        .join(' ')
+        .toLowerCase();
+
+      return (
+        nama.includes(kw) ||
+        spesialis.includes(kw) ||
+        poli.includes(kw) ||
+        jam.includes(kw) ||
+        hariTeks.includes(kw)
+      );
+    }
+
+    // ====== LOAD / SAVE LIBUR ======
+    function loadLibur() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) daftarLibur = new Set(JSON.parse(raw));
+      } catch (e) {
+        console.warn('Gagal load data libur:', e);
+      }
+    }
+
+    function saveLibur() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...daftarLibur]));
+      } catch (e) {
+        console.warn('Gagal simpan data libur:', e);
+      }
+    }
+
+    // ====== FILTER DATA (hanya berdasarkan hari) ======
+    function dataTerfilter() {
+      if (hariAktif === 'semua') return semuaData;
+      return semuaData.filter(d =>
+        Array.isArray(d.hari) &&
+        d.hari.map(h => h.toLowerCase()).includes(hariAktif)
+      );
+    }
+
+    // ====== BUAT HTML SATU BARIS ======
+    function barisHTML(d, i) {
+      const fotoSrc = d.foto && d.foto.trim() !== ''
+        ? d.foto
+        : 'https://placehold.co/200x200/e0f2fe/0066a1?text=DR';
+
+      const hariTeks = (d.hari || [])
+        .map(h => LABEL_HARI[h.toLowerCase()] || h)
+        .join(', ');
+
+      const badgeClass = WARNA_POLI[d.poli] || 'badge-blue';
+
+      const id = buatId(d);
+      const isLibur = daftarLibur.has(id);
+
+      const kolomJam = isLibur
+        ? `<span class="jam jam-libur">TUTUP / CUTI</span>`
+        : `<span class="jam">${d.jam}</span>`;
+
+      return `
+        <tr class="${isLibur ? 'baris-libur' : ''}" style="animation-delay:${i * 40}ms">
+          <td class="col-foto">
+            <img class="foto-dokter" src="${fotoSrc}" alt="${d.nama}"
+                 onerror="this.src='https://placehold.co/200x200/e0f2fe/0066a1?text=DR';" />
+          </td>
+          <td>
+            <div class="nama-dokter">${d.nama}</div>
+            <div class="spesialis">${d.spesialis}</div>
+            <div class="hari-inline"><span class="hari-label">Hari:</span> ${hariTeks}</div>
+          </td>
+          <td><span class="badge ${badgeClass}">${d.poli}</span></td>
+          <td class="col-jam">${kolomJam}</td>
+        </tr>
+      `;
+    }
+
+    // ====== RENDER HALAMAN ======
+    function renderHalaman() {
+      const tbodyKiri = document.getElementById('tabelKiri');
+      const tbodyKanan = document.getElementById('tabelKanan');
+      const infoEl = document.getElementById('infoJumlah');
+      const pagEl = document.getElementById('pagination');
+
+      const data = dataTerfilter();
+      totalHalaman = Math.max(1, Math.ceil(data.length / PER_HALAMAN));
+
+      if (halamanAktif > totalHalaman) halamanAktif = 1;
+
+      const start = (halamanAktif - 1) * PER_HALAMAN;
+      const end = start + PER_HALAMAN;
+      const potongan = data.slice(start, end);
+
+      const tengah = Math.ceil(potongan.length / 2);
+      const kiri = potongan.slice(0, tengah);
+      const kanan = potongan.slice(tengah);
+
+      if (data.length === 0) {
+        infoEl.textContent = '';
+      } else {
+        infoEl.textContent = `Menampilkan ${start + 1}–${Math.min(end, data.length)} dari ${data.length} jadwal dokter`;
+      }
+
+      if (potongan.length === 0) {
+        const emptyHTML = `
+          <tr>
+            <td colspan="4">
+              <div class="empty-state">
+                <div class="empty-icon">🗓️</div>
+                <h3>Tidak ada dokter di hari ini</h3>
+                <p>Silakan pilih hari lain atau lihat "Semua".</p>
+              </div>
+            </td>
+          </tr>`;
+        tbodyKiri.innerHTML = emptyHTML;
+        tbodyKanan.innerHTML = `
+          <tr>
+            <td colspan="4">
+              <div class="empty-state">
+                <div class="empty-icon">—</div>
+                <p>&nbsp;</p>
+              </div>
+            </td>
+          </tr>`;
+        pagEl.innerHTML = '';
+        return;
+      }
+
+      tbodyKiri.innerHTML = kiri.map((d, i) => barisHTML(d, i)).join('');
+
+      if (kanan.length === 0) {
+        tbodyKanan.innerHTML = `
+          <tr>
+            <td colspan="4">
+              <div class="empty-state">
+                <div class="empty-icon">—</div>
+                <p>&nbsp;</p>
+              </div>
+            </td>
+          </tr>`;
+      } else {
+        tbodyKanan.innerHTML = kanan.map((d, i) => barisHTML(d, i)).join('');
+      }
+
+      renderPagination();
+    }
+
+    // ====== PAGINATION ======
+    function renderPagination() {
+      const pagEl = document.getElementById('pagination');
+
+      if (totalHalaman <= 1) {
+        pagEl.innerHTML = '';
+        return;
+      }
+
+      let tombol = `
+        <button class="nav-btn" data-aksi="prev" ${halamanAktif === 1 ? 'disabled' : ''}>
+          ‹ Sebelumnya
+        </button>
+        <div class="nomor-halaman">`;
+
+      for (let i = 1; i <= totalHalaman; i++) {
+        tombol += `<button class="page-num ${i === halamanAktif ? 'active' : ''}" data-halaman="${i}">${i}</button>`;
+      }
+
+      tombol += `
+        </div>
+        <button class="nav-btn" data-aksi="next" ${halamanAktif === totalHalaman ? 'disabled' : ''}>
+          Berikutnya ›
+        </button>`;
+
+      pagEl.innerHTML = tombol;
+    }
+
+    // ====== EVENT PAGINATION ======
+    document.getElementById('pagination').addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+
+      if (btn.dataset.aksi === 'prev' && halamanAktif > 1) {
+        halamanAktif--;
+      } else if (btn.dataset.aksi === 'next' && halamanAktif < totalHalaman) {
+        halamanAktif++;
+      } else if (btn.dataset.halaman) {
+        halamanAktif = parseInt(btn.dataset.halaman, 10);
+      } else {
+        return;
+      }
+      renderHalaman();
+      resetAutoRotate();
+    });
+
+    // ====== AUTO ROTATE ======
+    function startAutoRotate() {
+      if (AUTO_ROTATE_MS <= 0) return;
+      stopAutoRotate();
+
+      // Guard: kalau cuma 1 halaman, tidak perlu auto-rotate.
+      if (totalHalaman <= 1) return;
+
+      rotateTimer = setInterval(() => {
+        halamanAktif = halamanAktif >= totalHalaman ? 1 : halamanAktif + 1;
+        renderHalaman();
+      }, AUTO_ROTATE_MS);
+    }
+
+    function stopAutoRotate() {
+      if (rotateTimer) clearInterval(rotateTimer);
+      rotateTimer = null;
+    }
+
+    function resetAutoRotate() {
+      stopAutoRotate();
+      startAutoRotate();
+    }
+
+    // ====== RENDER PANEL SETTING (DENGAN SEARCH) ======
+    function renderPanelSetting() {
+      const wadah = document.getElementById('daftarSetting');
+      if (semuaData.length === 0) {
+        wadah.innerHTML = '<p style="text-align:center;color:#64748b;font-size:13px;">Memuat data...</p>';
+        return;
+      }
+
+      // filter berdasarkan pencarian setting
+      const dataTampil = semuaData.filter(d => cocokKataKunci(d, kataKunciSetting));
+
+      // update tombol clear
+      const clearBtn = document.getElementById('clearSearchSetting');
+      if (clearBtn) clearBtn.classList.toggle('show', !!kataKunciSetting);
+
+      if (dataTampil.length === 0) {
+        wadah.innerHTML = `
+          <div class="search-empty">
+            <span class="emoji">🔍</span>
+            Tidak ada dokter yang cocok dengan "<b>${escapeHTML(kataKunciSetting)}</b>".
+          </div>`;
+        return;
+      }
+
+      const poliMap = {};
+      dataTampil.forEach(d => {
+        if (!poliMap[d.poli]) poliMap[d.poli] = [];
+        poliMap[d.poli].push(d);
+      });
+
+      let html = '';
+      Object.keys(poliMap).forEach(poli => {
+        html += `<div style="font-size:11px;font-weight:700;color:#64748b;letter-spacing:0.5px;text-transform:uppercase;margin:14px 0 8px;">${poli}</div>`;
+        poliMap[poli].forEach(d => {
+          const id = buatId(d);
+          const aktif = !daftarLibur.has(id);
+          const foto = d.foto && d.foto.trim() !== ''
+            ? d.foto
+            : 'https://placehold.co/200x200/e0f2fe/0066a1?text=DR';
+          const hariTeks = (d.hari || [])
+            .map(h => LABEL_HARI[h.toLowerCase()] || h)
+            .join(', ');
+
+          html += `
+            <div class="setting-item ${aktif ? '' : 'is-off'}">
+              <img src="${foto}" alt="${d.nama}"
+                   onerror="this.src='https://placehold.co/200x200/e0f2fe/0066a1?text=DR';" />
+              <div class="setting-info">
+                <div class="nama">${d.nama}</div>
+                <div class="detail">${hariTeks} • ${d.jam}</div>
+              </div>
+              <label class="toggle" title="${aktif ? 'Klik untuk tutup/cuti' : 'Klik untuk aktifkan'}">
+                <input type="checkbox" data-id="${encodeURIComponent(id)}" ${aktif ? 'checked' : ''} />
+                <span class="slider"></span>
+              </label>
+            </div>
+          `;
+        });
+      });
+
+      wadah.innerHTML = html;
+
+      wadah.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const id = decodeURIComponent(e.target.dataset.id);
+          if (e.target.checked) {
+            daftarLibur.delete(id);
+          } else {
+            daftarLibur.add(id);
+          }
+          saveLibur();
+
+          const item = e.target.closest('.setting-item');
+          if (item) item.classList.toggle('is-off', !e.target.checked);
+
+          halamanAktif = 1;
+          renderHalaman();
+          resetAutoRotate();
+        });
+      });
+    }
+
+    // ====== HELPER ESCAPE HTML ======
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function bukaPanel() {
+      document.getElementById('panelOverlay').classList.add('open');
+      document.getElementById('panelSetting').classList.add('open');
+      document.getElementById('panelSetting').setAttribute('aria-hidden', 'false');
+      renderPanelSetting();
+    }
+
+    function tutupPanel() {
+      document.getElementById('panelOverlay').classList.remove('open');
+      document.getElementById('panelSetting').classList.remove('open');
+      document.getElementById('panelSetting').setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('btnSetting').addEventListener('click', bukaPanel);
+    document.getElementById('btnClosePanel').addEventListener('click', tutupPanel);
+    document.getElementById('btnSelesai').addEventListener('click', tutupPanel);
+    document.getElementById('panelOverlay').addEventListener('click', tutupPanel);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') tutupPanel();
+    });
+
+    document.getElementById('btnResetLibur').addEventListener('click', () => {
+      if (!confirm('Reset semua status libur/cuti? Semua dokter akan aktif kembali.')) return;
+      daftarLibur.clear();
+      saveLibur();
+      renderPanelSetting();
+      halamanAktif = 1;
+      renderHalaman();
+      resetAutoRotate();
+    });
+
+    // ====== EVENT SEARCH SETTING ======
+    const searchSettingEl = document.getElementById('searchSetting');
+    const clearSearchSettingEl = document.getElementById('clearSearchSetting');
+
+    searchSettingEl.addEventListener('input', (e) => {
+      kataKunciSetting = e.target.value;
+      renderPanelSetting();
+    });
+
+    clearSearchSettingEl.addEventListener('click', () => {
+      searchSettingEl.value = '';
+      kataKunciSetting = '';
+      renderPanelSetting();
+      searchSettingEl.focus();
+    });
+
+    // ====== LOAD DATA ======
+    loadLibur();
+
+    fetch(FILE_JADWAL)
+      .then(res => {
+        if (!res.ok) throw new Error('Gagal memuat ' + FILE_JADWAL);
+        return res.json();
+      })
+      .then(data => {
+        semuaData = data;
+        renderHalaman();
+        startAutoRotate();
+      })
+      .catch(err => {
+        console.error(err);
+        const errHTML = `
+          <tr>
+            <td colspan="4">
+              <div class="empty-state">
+                <div class="empty-icon">⚠️</div>
+                <h3>Gagal memuat data</h3>
+                <p>Pastikan file <code>${FILE_JADWAL}</code> ada di repository.</p>
+              </div>
+            </td>
+          </tr>`;
+        document.getElementById('tabelKiri').innerHTML = errHTML;
+        document.getElementById('tabelKanan').innerHTML = '';
+      });
+
+    // ====== EVENT FILTER HARI ======
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        hariAktif = chip.dataset.hari;
+        halamanAktif = 1;
+        renderHalaman();
+        resetAutoRotate();
+      });
+    });
+  </script>
+
+</body>
+</html>
